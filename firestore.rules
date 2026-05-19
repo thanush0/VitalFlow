@@ -1,0 +1,79 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: /devices/{deviceId}
+// Document ID: deviceId (e.g., dev-01)
+// Fields:
+//   - id: string (required) - Unique ID
+//   - name: string (required) - Device name
+//   - patientName: string (required) - Patient name
+//   - room: string (required) - Room number
+//   - dripRate: number (required) - Current rate
+//   - volume: number (required) - Remaining volume
+//   - bagCapacity: number (required) - Total capacity
+//   - battery: number (required) - Battery %
+//   - clampPosition: number (required) - 0-90 degrees
+//   - isSystemOn: boolean (required) - System status
+//   - isConnected: boolean (required) - Hardware connection
+//   - buzzerVolume: number (required) - 0-100%
+//   - chartData: list (required) - Historical data
+//   - alerts: list (required) - Active alerts
+//   - lastUpdated: timestamp (optional) - Update time
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Domain Validator for Device
+    function isValidDevice(data) {
+      return data.keys().hasAll(['id', 'name', 'patientName', 'room', 'dripRate', 'volume', 'bagCapacity', 'battery', 'clampPosition', 'isSystemOn', 'isConnected', 'buzzerVolume', 'chartData', 'alerts']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.patientName is string && data.patientName.size() > 0 && data.patientName.size() < 100 &&
+             data.room is string && data.room.size() > 0 && data.room.size() < 50 &&
+             data.dripRate is number && data.dripRate >= 0 &&
+             data.volume is number && data.volume >= 0 &&
+             data.bagCapacity is number && data.bagCapacity > 0 &&
+             data.battery is number && data.battery >= 0 && data.battery <= 100 &&
+             data.clampPosition is number && data.clampPosition >= 0 && data.clampPosition <= 90 &&
+             data.isSystemOn is bool &&
+             data.isConnected is bool &&
+             data.buzzerVolume is number && data.buzzerVolume >= 0 && data.buzzerVolume <= 100 &&
+             data.chartData is list && data.chartData.size() <= 50 &&
+             data.alerts is list && data.alerts.size() <= 20;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /devices/{deviceId} {
+      // For this healthcare app, we allow authenticated staff to read and write devices.
+      // In a production app, we would restrict this to specific hospital/staff IDs.
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidDevice(request.resource.data);
+      allow update: if isAuthenticated() && isValidDevice(request.resource.data);
+      allow delete: if isAuthenticated();
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

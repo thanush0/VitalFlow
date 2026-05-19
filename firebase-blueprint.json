@@ -1,0 +1,55 @@
+{
+  "entities": {
+    "Device": {
+      "title": "Device",
+      "description": "Represents an IV monitoring device and its current state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the device." },
+        "name": { "type": "string", "description": "Display name of the device." },
+        "patientName": { "type": "string", "description": "Name of the patient assigned to the device." },
+        "room": { "type": "string", "description": "Room number where the device is located." },
+        "dripRate": { "type": "number", "description": "Current drip rate in drops/min." },
+        "volume": { "type": "number", "description": "Current fluid volume remaining in ml." },
+        "bagCapacity": { "type": "number", "description": "Total capacity of the IV bag in ml." },
+        "battery": { "type": "number", "description": "Current battery percentage." },
+        "clampPosition": { "type": "number", "description": "Servo clamp position in degrees (0-90)." },
+        "isSystemOn": { "type": "boolean", "description": "Whether the device system is active." },
+        "isConnected": { "type": "boolean", "description": "Whether the hardware is connected." },
+        "buzzerVolume": { "type": "number", "description": "Volume of the device buzzer (0-100)." },
+        "chartData": { 
+          "type": "array", 
+          "description": "Historical drip rate samples.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "time": { "type": "string" },
+              "rate": { "type": "number" }
+            }
+          }
+        },
+        "alerts": {
+          "type": "array",
+          "description": "Active alerts for the device.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "type": { "type": "string", "enum": ["critical", "warning", "info"] },
+              "message": { "type": "string" },
+              "time": { "type": "string" }
+            }
+          }
+        },
+        "lastUpdated": { "type": "string", "format": "date-time", "description": "Timestamp of the last update." }
+      },
+      "required": ["id", "name", "patientName", "room", "isSystemOn", "isConnected"]
+    }
+  },
+  "firestore": {
+    "/devices/{deviceId}": {
+      "schema": "Device",
+      "description": "Collection of IV monitoring devices."
+    }
+  }
+}

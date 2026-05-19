@@ -1,0 +1,5 @@
+{
+  "name": "DripFlow IV Monitor",
+  "description": "Real-time IV drip monitoring and control system for medical professionals.",
+  "requestFramePermissions": []
+}
